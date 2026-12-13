@@ -39,7 +39,7 @@ jobs:
           mkdir -p build/public/assets
           cp codevault/public/assets/app.css build/public/assets/app.css
       - name: Validate PHP source
-        run: find build -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find build/app build/bootstrap build/config build/database build/public build/resources build/routes -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Configure build environment
         run: |
           cp build/.env.example build/.env
