@@ -38,8 +38,6 @@ jobs:
           cp -R codevault/. build/
           mkdir -p build/public/assets
           cp codevault/public/assets/app.css build/public/assets/app.css
-          php -r '$p="build/app/Models/Snippet.php"; $s=file_get_contents($p); $s=str_replace("public function user(): BelongsTo", "public function getRouteKeyName(): string { return \"slug\"; }\n public function user(): BelongsTo", $s); file_put_contents($p,$s);'
-          php -r '$p="build/app/Http/Controllers/SnippetController.php"; $s=file_get_contents($p); $s=str_replace("$data=$this->validated($request);$tags=$data[\"tags\"]??[];unset($data[\"tags\"]);", "$data=$this->validated($request);$tags=$this->normaliseTags($data[\"tags\"]??[]);unset($data[\"tags\"]);", $s); $s=str_replace("private function syncTags(", "private function normaliseTags(array $tags): array { return collect($tags)->flatMap(fn($value)=>explode(\",\",$value))->map(fn($value)=>trim($value))->filter()->unique()->take(8)->values()->all(); }\n private function syncTags(", $s); file_put_contents($p,$s);'
       - name: Configure build environment
         run: |
           cp build/.env.example build/.env
