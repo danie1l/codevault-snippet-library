@@ -38,7 +38,7 @@ jobs:
           cp -R codevault/. build/
           mkdir -p build/public/assets
           cp codevault/public/assets/app.css build/public/assets/app.css
-      - name: Configure build environment
+      - name: Validate PHP source\n        run: find build -name '*.php' -print0 | xargs -0 -n1 php -l\n      - name: Configure build environment
         run: |
           cp build/.env.example build/.env
           sed -i 's/^APP_ENV=.*/APP_ENV=production/' build/.env
@@ -67,7 +67,7 @@ jobs:
           cd build
           php artisan migrate --force
           php artisan db:seed --force
-          mysqldump -h 127.0.0.1 -uroot -proot --no-tablespaces codevault_build > ../database.sql
+          mysqldump -h 127.0.0.1 -uroot -proot --no-tablespaces codevault_build > ../database.sql\n          sed -i 's/USE `codevault_build`;/USE `if0_43676359_codevault`;/' ../database.sql
       - name: Assemble shared-hosting package
         run: |
           mkdir -p deploy
