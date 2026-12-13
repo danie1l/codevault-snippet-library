@@ -1,0 +1,130 @@
+name: Build CodeVault deployment package
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: codevault_build
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, bcmath, ctype, fileinfo, json, openssl, pdo_mysql, tokenizer, xml, curl, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create Laravel 13 application
+        run: composer create-project laravel/laravel:^13.0 build --no-interaction
+      - name: Apply CodeVault application source
+        run: |
+          cp -R codevault/. build/
+          mkdir -p build/public/assets
+          cp codevault/public/assets/app.css build/public/assets/app.css
+          php -r '$p="build/app/Models/Snippet.php"; $s=file_get_contents($p); $s=str_replace("public function user(): BelongsTo", "public function getRouteKeyName(): string { return \"slug\"; }\n public function user(): BelongsTo", $s); file_put_contents($p,$s);'
+          php -r '$p="build/app/Http/Controllers/SnippetController.php"; $s=file_get_contents($p); $s=str_replace("$data=$this->validated($request);$tags=$data[\"tags\"]??[];unset($data[\"tags\"]);", "$data=$this->validated($request);$tags=$this->normaliseTags($data[\"tags\"]??[]);unset($data[\"tags\"]);", $s); $s=str_replace("private function syncTags(", "private function normaliseTags(array $tags): array { return collect($tags)->flatMap(fn($value)=>explode(\",\",$value))->map(fn($value)=>trim($value))->filter()->unique()->take(8)->values()->all(); }\n private function syncTags(", $s); file_put_contents($p,$s);'
+      - name: Configure build environment
+        run: |
+          cp build/.env.example build/.env
+          sed -i 's/^APP_ENV=.*/APP_ENV=production/' build/.env
+          sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' build/.env
+          sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=mysql/' build/.env
+          sed -i 's/^DB_HOST=.*/DB_HOST=127.0.0.1/' build/.env
+          sed -i 's/^DB_PORT=.*/DB_PORT=3306/' build/.env
+          sed -i 's/^DB_DATABASE=.*/DB_DATABASE=codevault_build/' build/.env
+          sed -i 's/^DB_USERNAME=.*/DB_USERNAME=root/' build/.env
+          sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=root/' build/.env
+          sed -i 's/^SESSION_DRIVER=.*/SESSION_DRIVER=file/' build/.env
+          cd build && php artisan key:generate --force
+      - name: Install production dependencies
+        run: |
+          cd build
+          composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+      - name: Build database and demo records
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: codevault_build
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: |
+          cd build
+          php artisan migrate --force
+          php artisan db:seed --force
+          mysqldump -h 127.0.0.1 -uroot -proot --no-tablespaces codevault_build > ../database.sql
+      - name: Assemble shared-hosting package
+        run: |
+          mkdir -p deploy
+          cp -R build/public/. deploy/
+          cp -R build deploy/app_core
+          cat > deploy/index.php <<'PHP'
+          <?php
+          define('LARAVEL_START', microtime(true));
+          require __DIR__.'/app_core/vendor/autoload.php';
+          $app = require_once __DIR__.'/app_core/bootstrap/app.php';
+          $app->handleRequest(Illuminate\\Http\\Request::capture());
+          PHP
+          cat > deploy/.htaccess <<'HT'
+          Options -Indexes
+          <IfModule mod_rewrite.c>
+          RewriteEngine On
+          RewriteCond %{REQUEST_FILENAME} !-f
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteRule ^ index.php [L]
+          </IfModule>
+          <FilesMatch "^\\.">
+          Require all denied
+          </FilesMatch>
+          HT
+          cat > deploy/app_core/.htaccess <<'HT'
+          Require all denied
+          HT
+          cat > deploy/app_core/.env <<'ENV'
+          APP_NAME=CodeVault
+          APP_ENV=production
+          APP_KEY=__GENERATED_APP_KEY__
+          APP_DEBUG=false
+          APP_URL=https://YOUR-DOMAIN.example
+          APP_LOCALE=en
+          APP_FALLBACK_LOCALE=en
+          APP_FAKER_LOCALE=en_US
+          LOG_CHANNEL=single
+          LOG_LEVEL=error
+          DB_CONNECTION=mysql
+          DB_HOST=YOUR_MYSQL_HOST
+          DB_PORT=3306
+          DB_DATABASE=YOUR_DATABASE_NAME
+          DB_USERNAME=YOUR_DATABASE_USERNAME
+          DB_PASSWORD=YOUR_DATABASE_PASSWORD
+          SESSION_DRIVER=file
+          CACHE_STORE=file
+          QUEUE_CONNECTION=sync
+          MAIL_MAILER=log
+          ENV
+          grep '^APP_KEY=' build/.env >> deploy/app_core/.env
+          sed -i '/^APP_KEY=__GENERATED_APP_KEY__/d' deploy/app_core/.env
+          cp database.sql deploy/database.sql
+          cd deploy && zip -qr ../CodeVault-Deployment.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodeVault-Deployment
+          path: CodeVault-Deployment.zip
+          retention-days: 14
