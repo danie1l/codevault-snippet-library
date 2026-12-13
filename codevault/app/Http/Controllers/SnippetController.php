@@ -1,10 +1,10 @@
 <?php
-namespace App\\Http\\Controllers;
-use App\\Models\\Snippet;
-use App\\Models\\Tag;
-use App\\Models\\User;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Str;
+namespace App\Http\Controllers;
+use App\Models\Snippet;
+use App\Models\Tag;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 class SnippetController extends Controller {
  private array $languages=['PHP','Python','JavaScript','TypeScript','Java','C#','C++','Go','Ruby','HTML','CSS','SQL','Bash','Other'];
  private array $categories=['Authentication','API','Database','Frontend','Backend','Utilities','Algorithms','DevOps','Other'];
