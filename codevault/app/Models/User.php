@@ -1,9 +1,9 @@
 <?php
-namespace App\\Models;
-use Illuminate\\Foundation\\Auth\\User as Authenticatable;
-use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
-use Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany;
-use Illuminate\\Notifications\\Notifiable;
+namespace App\Models;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable {
  use Notifiable;
  protected $fillable=['name','username','email','password','role','bio','website'];
