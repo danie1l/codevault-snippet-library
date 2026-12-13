@@ -78,7 +78,7 @@ jobs:
           define('LARAVEL_START', microtime(true));
           require __DIR__.'/app_core/vendor/autoload.php';
           $app = require_once __DIR__.'/app_core/bootstrap/app.php';
-          $app->handleRequest(Illuminate\\Http\\Request::capture());
+          $app->handleRequest(Illuminate\Http\Request::capture());
           PHP
           cat > deploy/.htaccess <<'HT'
           Options -Indexes
