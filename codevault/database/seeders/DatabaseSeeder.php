@@ -1,11 +1,11 @@
 <?php
-namespace Database\\Seeders;
-use App\\Models\\Snippet;
-use App\\Models\\Tag;
-use App\\Models\\User;
-use Illuminate\\Database\\Seeder;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\Support\\Str;
+namespace Database\Seeders;
+use App\Models\Snippet;
+use App\Models\Tag;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 class DatabaseSeeder extends Seeder {
  public function run():void {
   $password=Hash::make('CodeVaultDemo2026!');
