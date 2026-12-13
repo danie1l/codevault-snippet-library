@@ -120,9 +120,9 @@ jobs:
           grep '^APP_KEY=' build/.env >> deploy/app_core/.env
           sed -i '/^APP_KEY=__GENERATED_APP_KEY__/d' deploy/app_core/.env
           cp database.sql deploy/database.sql
-          cd deploy && zip -qr ../CodeVault-Deployment.zip .
       - uses: actions/upload-artifact@v4
         with:
           name: CodeVault-Deployment
-          path: CodeVault-Deployment.zip
+          path: deploy/
+          include-hidden-files: true
           retention-days: 14
