@@ -1,9 +1,9 @@
 <?php
-use App\\Http\\Controllers\\AuthController;
-use App\\Http\\Controllers\\BookmarkController;
-use App\\Http\\Controllers\\SnippetController;
-use App\\Http\\Controllers\\ProfileController;
-use Illuminate\\Support\\Facades\\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\SnippetController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', [SnippetController::class, 'welcome'])->name('home');
 Route::get('/snippets', [SnippetController::class, 'index'])->name('snippets.index');
