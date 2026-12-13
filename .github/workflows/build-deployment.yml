@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: codevault-package
+  cancel-in-progress: true
 jobs:
   package:
     runs-on: ubuntu-latest
@@ -28,9 +31,6 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, bcmath, ctype, fileinfo, json, openssl, pdo_mysql, tokenizer, xml, curl, zip
           coverage: none
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Create Laravel 13 application
         run: composer create-project laravel/laravel:^13.0 build --no-interaction
       - name: Apply CodeVault application source
